@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #ffffff; }
+  .container { display: flex; gap: 35px; align-items: center; background: #ffffff; border: 1px solid #dce4ec; border-radius: 16px; padding: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); max-width: 920px; width: 100%; }
+  
+  /* Diagrama SVG */
+  .diagram-box { flex: 1.4; text-align: center; }
+  svg { width: 100%; max-width: 520px; height: auto; overflow: visible; }
+  .place { fill: #ffffff; stroke: #1e568d; stroke-width: 3; }
+  .arc { stroke: #1e568d; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+  .label { font-size: 14px; font-weight: 700; fill: #1e568d; text-anchor: middle; }
+  .sub { font-size: 10px; font-weight: 600; fill: #6c7a89; text-anchor: middle; letter-spacing: 0.3px; }
+  .token { fill: #1e568d; transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  /* Transições Clicáveis */
+  .trans-group { cursor: not-allowed; opacity: 0.55; transition: all 0.3s; }
+  .trans-group.enabled { cursor: pointer; opacity: 1; }
+  .trans-group.enabled .trans-bar { fill: #e67e22; filter: drop-shadow(0 0 8px rgba(230, 126, 34, 0.6)); }
+  .trans-group.enabled:hover .trans-bar { fill: #d35400; transform: scaleY(1.06); transform-origin: center; }
+  .trans-bar { fill: #1e568d; transition: all 0.25s; }
+
+  /* Painel de Controle e Matriz */
+  .panel { flex: 1; background: #f8fafc; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; }
+  .status-badge { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; background: #e1effe; color: #1e568d; margin-bottom: 10px; }
+  .title { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 8px 0; }
+  .desc { font-size: 13.5px; color: #475569; line-height: 1.45; margin-bottom: 16px; min-height: 40px; }
+
+  .math-box { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #1e568d; border-radius: 8px; padding: 12px; font-family: 'Consolas', monospace; font-size: 14px; color: #0f172a; margin-bottom: 16px; }
+  .math-title { font-size: 11px; font-family: 'Segoe UI', sans-serif; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 6px; }
+  .eq-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
+  .vec { display: inline-flex; flex-direction: column; border-left: 1.5px solid #334155; border-right: 1.5px solid #334155; padding: 2px 6px; text-align: right; line-height: 1.25; }
+
+  .controls { display: flex; gap: 10px; }
+  button { flex: 1; padding: 10px 14px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; }
+  .btn-reset { background: #e2e8f0; color: #334155; }
+  .btn-reset:hover { background: #cbd5e1; }
+  .hint { font-size: 11.5px; color: #e67e22; font-weight: 600; margin-top: 10px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="diagram-box">
+    <svg viewBox="0 0 520 265">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e568d" />
+        </marker>
+      </defs>
+
+      <!-- Arcos -->
+      <line x1="95" y1="80" x2="152" y2="80" class="arc" />
+      <line x1="168" y1="80" x2="225" y2="80" class="arc" />
+      <line x1="295" y1="80" x2="352" y2="80" class="arc" />
+      <line x1="368" y1="80" x2="425" y2="80" class="arc" />
+      <line x1="238" y1="175" x2="172" y2="115" class="arc" />
+      <line x1="352" y1="115" x2="282" y2="175" class="arc" />
+
+      <!-- Lugares -->
+      <circle cx="65" cy="80" r="30" class="place" />
+      <text x="65" y="30" class="sub">ESTEIRA 1 COM PEÇA</text>
+      <text x="65" y="128" class="label">P1</text>
+
+      <circle cx="260" cy="80" r="30" class="place" />
+      <text x="260" y="30" class="sub">MANIPULADOR COM PEÇA</text>
+      <text x="260" y="128" class="label">P2</text>
+
+      <circle cx="260" cy="195" r="30" class="place" />
+      <text x="260" y="242" class="label">P3</text>
+      <text x="260" y="256" class="sub">MANIPULADOR SEM PEÇA</text>
+
+      <circle cx="455" cy="80" r="30" class="place" />
+      <text x="455" y="30" class="sub">ESTEIRA 2 COM PEÇA</text>
+      <text x="455" y="128" class="label">P4</text>
+
+      <!-- Transição T1 -->
+      <g id="group-t1" class="trans-group enabled" onclick="fireT1()">
+        <rect x="145" y="40" width="30" height="80" fill="transparent" />
+        <rect x="155" y="45" width="10" height="70" rx="2" class="trans-bar" />
+        <text x="160" y="33" class="label">T1</text>
+        <text x="160" y="133" class="sub">PEGAR PEÇA</text>
+      </g>
+
+      <!-- Transição T2 -->
+      <g id="group-t2" class="trans-group" onclick="fireT2()">
+        <rect x="345" y="40" width="30" height="80" fill="transparent" />
+        <rect x="355" y="45" width="10" height="70" rx="2" class="trans-bar" />
+        <text x="360" y="33" class="label">T2</text>
+        <text x="360" y="133" class="sub">DEPOSITAR PEÇA</text>
+      </g>
+
+      <!-- Fichas (Tokens) -->
+      <circle id="tok1" cx="65" cy="80" r="8.5" class="token" />
+      <circle id="tok2" cx="260" cy="195" r="8.5" class="token" />
+    </svg>
+    <div id="hint-text" class="hint">👆 Clique na barra laranja (T1) para disparar a transição</div>
+  </div>
+
+  <div class="panel">
+    <div id="badge" class="status-badge">Estado Inicial (m₀)</div>
+    <h3 id="panel-title" class="title">Aguardando disparo de T1</h3>
+    <p id="panel-desc" class="desc">Há uma peça na Esteira 1 (P1) e o manipulador está livre (P3). A transição T1 está habilitada.</p>
+
+    <div class="math-box">
+      <div class="math-title">Equação de Estado: m' = m + C · u</div>
+      <div id="eq-display" class="eq-row">
+        <span>m₀ =</span>
+        <div class="vec"><span>1</span><span>0</span><span>1</span><span>0</span></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-reset" onclick="resetNet()">↺ Reiniciar Rede (m₀)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = 0; // 0 = m0, 1 = m1, 2 = m2
+
+  const tok1 = document.getElementById('tok1');
+  const tok2 = document.getElementById('tok2');
+  const gT1 = document.getElementById('group-t1');
+  const gT2 = document.getElementById('group-t2');
+  const badge = document.getElementById('badge');
+  const title = document.getElementById('panel-title');
+  const desc = document.getElementById('panel-desc');
+  const eq = document.getElementById('eq-display');
+  const hint = document.getElementById('hint-text');
+
+  function fireT1() {
+    if (state !== 0) return;
+    state = 1;
+    tok1.setAttribute('cx', 260); tok1.setAttribute('cy', 80);
+    tok2.setAttribute('cx', 260); tok2.setAttribute('cy', 80);
+
+    gT1.classList.remove('enabled');
+    gT2.classList.add('enabled');
+
+    badge.textContent = 'Estado m₁ (Após T1)';
+    title.textContent = 'Manipulador com Peça';
+    desc.textContent = 'T1 consumiu as fichas de P1 e P3 e gerou uma ficha em P2. Agora T2 está habilitada.';
+    hint.textContent = '👆 Clique na barra laranja (T2) para depositar a peça';
+
+    eq.innerHTML = `
+      <span>m₁ =</span>
+      <div class="vec"><span>1</span><span>0</span><span>1</span><span>0</span></div>
+      <span>+</span>
+      <div class="vec"><span>-1</span><span>+1</span><span>-1</span><span>0</span></div>
+      <span>=</span>
+      <div class="vec"><b>0</b><b>1</b><b>0</b><b>0</b></div>
+    `;
+  }
+
+  function fireT2() {
+    if (state !== 1) return;
+    state = 2;
+    tok1.setAttribute('cx', 455); tok1.setAttribute('cy', 80);
+    tok2.setAttribute('cx', 260); tok2.setAttribute('cy', 195);
+
+    gT2.classList.remove('enabled');
+
+    badge.textContent = 'Estado Final m₂ (Após T2)';
+    title.textContent = 'Processo Concluído';
+    desc.textContent = 'T2 depositou a peça na Esteira 2 (P4) e liberou o manipulador (P3). Nenhuma transição habilitada.';
+    hint.textContent = '✅ Ciclo finalizado! Clique em Reiniciar para demonstrar novamente.';
+
+    eq.innerHTML = `
+      <span>m₂ =</span>
+      <div class="vec"><span>0</span><span>1</span><span>0</span><span>0</span></div>
+      <span>+</span>
+      <div class="vec"><span>0</span><span>-1</span><span>+1</span><span>+1</span></div>
+      <span>=</span>
+      <div class="vec"><b>0</b><b>0</b><b>1</b><b>1</b></div>
+    `;
+  }
+
+  function resetNet() {
+    state = 0;
+    tok1.setAttribute('cx', 65); tok1.setAttribute('cy', 80);
+    tok2.setAttribute('cx', 260); tok2.setAttribute('cy', 195);
+
+    gT1.classList.add('enabled');
+    gT2.classList.remove('enabled');
+
+    badge.textContent = 'Estado Inicial (m₀)';
+    title.textContent = 'Aguardando disparo de T1';
+    desc.textContent = 'Há uma peça na Esteira 1 (P1) e o manipulador está livre (P3). A transição T1 está habilitada.';
+    hint.textContent = '👆 Clique na barra laranja (T1) para disparar a transição';
+
+    eq.innerHTML = `
+      <span>m₀ =</span>
+      <div class="vec"><span>1</span><span>0</span><span>1</span><span>0</span></div>
+    `;
+  }
+</script>
+</body>
+</html>
